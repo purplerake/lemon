@@ -3,17 +3,30 @@ from unittest.mock import patch
 
 from lemon import app, match_stats
 from .browser_fixture import fixture, game
+from .server import app as adapter
 
 
 def check():
     with fixture() as (page, _):
         url = '/dashboard?player_name=Alpha%23NA1'
+        api = adapter.test_client()
+        for query in ['', '?player_name=invalid']:
+            assert api.get('/api/dashboard' + query).status_code == 400
+            assert api.get('/dashboard' + query).status_code == 302
         page.goto(url)
+        assert page.locator('script[src$="dashboard.js"]').count() == 1
         identity = page.locator('[data-view="react-identity"]')
         assert identity.locator('h1').inner_text() == 'Alpha#NA1'
         assert 'unranked' in identity.inner_text().lower()
         assert page.get_by_role('heading', name='Load match history first').is_visible()
         match_stats.save_to_db(game(1), 'Alpha#NA1')
+        with patch.object(app, 'get_player_rank', side_effect=RuntimeError('fixture')):
+            partial = api.get('/api/dashboard?player_name=Alpha%23NA1').get_json()
+            assert partial['profile']['player_rank'] == 'Rank unavailable'
+            assert partial['stats']['games'] == 1
+            page.goto(url)
+            assert 'Rank unavailable' in identity.inner_text()
+            assert page.get_by_role('status').is_visible()
         rank = match_stats._rank_summary([dict(queueType='RANKED_SOLO_5x5', tier='DIAMOND',
             rank='II', leaguePoints=74, wins=55, losses=45)])
         with patch.object(app, 'get_player_rank', return_value=rank):

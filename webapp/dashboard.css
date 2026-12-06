@@ -1,0 +1,8 @@
+.dashboard { display: grid; gap: 1rem; padding-block: 2rem; overflow-wrap: anywhere; }
+.dash-panel { background: #191b20; border: 1px solid #363b45; border-radius: 1rem; padding: clamp(1rem, 3vw, 2rem); min-width: 0; }
+.dashboard img { vertical-align: middle; border-radius: .4rem; }
+.dashboard p { line-height: 1.6; margin-block: .8rem; }
+.dashboard dl, .dash-groups { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit,minmax(min(100%,14rem),1fr)); }
+.dashboard dd { margin: .3rem 0; font-size: 1.3rem; font-weight: 700; }
+.dashboard ul { padding: 0; list-style: none; }
+.dashboard li { padding-block: .6rem; border-bottom: 1px solid #343942; }
