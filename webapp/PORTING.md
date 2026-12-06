@@ -35,4 +35,15 @@ done
 
 ## Optional cross-app benchmark
 
-Only `compare.py` intentionally imports both applications. From the **repository root** run `uv run --project webapp --group test python -m webapp.compare --samples 15`. It seeds two separate temporary databases with the same synthetic match, mocks upstream data, blocks external browser requests and measures navigation to visible content across all three pages. It does not time live Riot, visual completeness or production throughput. It is not required to install, run or test the standalone app.
+Only the optional repository-level comparison tools exercise both applications. From the **repository root** run `uv run --project webapp --group test python -m webapp.compare --samples 15`. It seeds two separate temporary databases with the same synthetic match, mocks upstream data, blocks external browser requests and measures navigation to visible content across all three pages. It does not time live Riot, visual completeness or production throughput. It is not required to install, run or test the standalone app.
+
+## Study one workflow across the two implementations
+
+| Behavior | Original Python app | Independent React app |
+| --- | --- | --- |
+| Build a match history view | `lemon/app.py` prepares data for `lemon/templates/match_history.html`. | `lemon_web/history_api.py` projects public fields; `history.jsx` renders cards from that model. |
+| Filter and summarize games | `lemon/static/match_history.js` reads card attributes, hides cards and updates text nodes. | React holds the selected filters in state and passes visible matches to `HistorySummary` in `history-summary.jsx`. Totals are derived, not stored as separate state. |
+| Expand the scoreboard | The original script changes the panel's `hidden` and button's `aria-expanded` attributes. | Each `Card` owns its open state. The collapse action returns keyboard focus to its toggle; player links still navigate. |
+| Handle a missing champion image | A document-level error handler tries the canonical filename or patch manifest. | `ImageSlot` handles the failed image locally; `champion-image.js` shares a manifest request per patch and only retries the official asset origin. |
+
+From the repository root, `uv run --project webapp --group test python -m webapp.check_parity` drives both apps with the same synthetic matches. It compares the visible match count and nine displayed statistics across five filter states, then checks expansion, collapse focus and player navigation. From the standalone project, `node --test champion-image.test.js` checks image recovery with mocked requests. These checks compare specific behavior, not pixels or live Riot results.

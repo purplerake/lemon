@@ -1,5 +1,6 @@
-import React, {useState} from 'react';
+import React, {useRef, useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {championReplacement} from './champion-image.js';
 import {HistorySummary} from './history-summary.jsx';
 
 const data = JSON.parse(document.getElementById('initial-data').textContent);
@@ -7,9 +8,18 @@ const params = new URLSearchParams(location.search);
 const playerUrl = (path, extras = {}) => `${path}?${new URLSearchParams({player_name: data.player_name, ...extras})}`;
 const messages = {invalid_player: 'Enter a Riot ID in the format Game Name#TAG.', invalid_key: 'Riot rejected the API credentials. Cached matches are still available.', player_not_found: 'Player not found. Check the game name and tag.', rate_limited: 'Riot is receiving too many requests. Please try again in a minute.'};
 
-function ImageSlot({src, label, className}) {
-    const [failed, fail] = useState(false);
-    return <span className={'asset ' + className} title={label}>{src && !failed ? <img loading="lazy" alt={label} src={src} onError={() => fail(true)}/> : '—'}</span>;
+function ImageSlot({src, ...props}) {
+    return <Asset key={src} source={src} {...props}/>;
+}
+function Asset({source, label, className, champion}) {
+    const [url, setUrl] = useState(source);
+    async function recover() {
+        const replacement = url === source && champion ? await championReplacement(source, champion) : null;
+        setUrl(replacement);
+    }
+    return <span className={'asset ' + className} title={label}>{url
+        ? <img loading="lazy" alt={label} src={url} onError={recover}/>
+        : <span aria-label={`${label} unavailable`}>—</span>}</span>;
 }
 function Items({player}) {
     return <div className="item-build">{player.items.map((src, i) => <ImageSlot key={i} className="item-icon" src={src} label={i === 6 ? 'Trinket' : `Item ${i + 1}`}/>)}</div>;
@@ -18,7 +28,7 @@ function PlayerLink({player}) {
     return player.puuid ? <a href={'/players/' + encodeURIComponent(player.puuid)} title={player.riot_id}>{player.display_name}</a> : player.display_name;
 }
 function Loadout({p}) {
-    return <div className="loadout"><ImageSlot src={p.champ_img} label={p.champ_name} className="champion-icon"/>
+    return <div className="loadout"><ImageSlot champion={p.champ_name} src={p.champ_img} label={p.champ_name} className="champion-icon"/>
         <div className="spell-stack">{[p.summoner_1_img,p.summoner_2_img].map((src,i) => <ImageSlot key={i} src={src} label="Summoner spell" className="spell-icon"/>)}</div>
         <div className="rune-stack">{[p.keystone_img,p.tree_2_img].map((src,i) => <ImageSlot key={i} src={src} label="Rune" className="rune-icon"/>)}</div></div>;
 }
@@ -31,12 +41,20 @@ function Scoreboard({team}) {
 }
 function Card({m, hidden}) {
     const [open, setOpen] = useState(false), p = m.main_player;
-    return <article hidden={hidden} className={'match-entry ' + m.result} data-view="react-match-card"><div className="match-card">
+    const toggle = useRef(null);
+    function onCardClick(event) {
+        if (!event.target.closest('a,button') && !window.getSelection()?.toString()) setOpen(value => !value);
+    }
+    function collapse() {
+        setOpen(false);
+        toggle.current?.focus();
+    }
+    return <article hidden={hidden} className={'match-entry ' + m.result} data-view="react-match-card"><div className="match-card" onClick={onCardClick}>
         <div className="match-meta"><strong>{m.queue_name}</strong><strong className="match-result">{m.result_label}</strong><span>{m.duration_label}</span><time>{m.played_at}</time></div>
         <div className="match-performance">{p ? <><Loadout p={p}/><strong>{p.champ_name} · {p.kills}/{p.deaths}/{p.assists}</strong><p>{p.kda_label} · CS {p.total_minions_killed} · P/Kill {p.kp == null ? '—' : `${p.kp}%`}</p><Items player={p}/></> : 'Player details unavailable'}</div>
         <div className="mini-rosters">{m.teams.map(t => <div key={t.id} className="mini-team">{t.players.map((r,i) => <div key={r.puuid || i}><PlayerLink player={r}/></div>)}</div>)}</div>
-        <button className="expand-match" aria-label={(open?'Collapse':'Expand')+' match details'} aria-controls={'details-'+m.match_id} aria-expanded={open} onClick={() => setOpen(!open)}>{open?'−':'+'}</button></div>
-        <div id={'details-'+m.match_id} hidden={!open} className="match-details"><span className="match-id">· {m.match_id}</span>{open && <div role="region" aria-label="Full match scoreboard" className="scoreboard-scroll">{m.teams.map(t => <Scoreboard key={t.id} team={t}/>)}</div>}</div></article>;
+        <button ref={toggle} className="expand-match" aria-label={(open?'Collapse':'Expand')+' match details'} aria-controls={'details-'+m.match_id} aria-expanded={open} onClick={() => setOpen(!open)}>{open?'−':'+'}</button></div>
+        <div id={'details-'+m.match_id} hidden={!open} className="match-details"><span className="match-id">· {m.match_id}</span>{open && <><div role="region" aria-label="Full match scoreboard" className="scoreboard-scroll">{m.teams.map(t => <Scoreboard key={t.id} team={t}/>)}</div><button className="collapse-match" onClick={collapse}>Collapse</button></>}</div></article>;
 }
 function Post({reset=false}) {
     return <form method="post" data-view={reset?'react-reset':'react-update'} action={reset?'/reset':playerUrl('/update')}><button className="button" type="submit">{reset?'Reset cached history':'Update'}</button></form>;

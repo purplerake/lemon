@@ -27,7 +27,18 @@ def check():
                 page.locator('.history-overview').wait_for()
                 values[name] = (page.locator('.match-entry:visible').count(), snapshot(page))
             assert values['Python'] == values['React'], (suffix, values)
-        print('Both apps agree on visible matches and all overview statistics in five filter states.')
+        for page in pages.values():
+            page.goto('/matches?player_name=Alpha%23NA1')
+            card = page.locator('.match-entry').first
+            toggle = card.locator('.expand-match')
+            card.locator('.match-result').click()
+            assert toggle.get_attribute('aria-expanded') == 'true'
+            card.locator('.collapse-match').click()
+            assert toggle.get_attribute('aria-expanded') == 'false'
+            assert toggle.evaluate('el => el === document.activeElement')
+            card.locator('.mini-rosters a', has_text='Beta').first.click()
+            assert page.locator('h1').inner_text() == 'Beta#NA1'
+        print('Both apps agree on nine statistics, visible counts, card toggling, focus and player navigation.')
 
 
 if __name__ == '__main__':
