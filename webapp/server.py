@@ -27,8 +27,15 @@ def bundle(filename):
 
 # Reuse the baseline data workflows, not its Flask instance or template paths.
 for path, endpoint, method in [
-    ('/matches', 'matches', 'GET'), ('/dashboard', 'dashboard', 'GET'),
+    ('/dashboard', 'dashboard', 'GET'),
     ('/players/<puuid>', 'player_matches_by_puuid', 'GET'),
     ('/update', 'update', 'POST'), ('/reset', 'reset', 'POST'),
 ]:
     app.add_url_rule(path, endpoint, getattr(legacy, endpoint), methods=[method])
+
+
+@app.get('/matches')
+def matches():
+    if not (BUNDLES / 'history.js').is_file():
+        return legacy.matches()
+    return render_template('client.html', title='Match history', view='history', model=history())

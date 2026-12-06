@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild home.jsx --bundle --minify --format=esm --outfile=dist/home.js && node build-views.js"
+    "build": "esbuild home.jsx history.jsx --bundle --minify --format=esm --outdir=dist && node build-views.js"
   },
   "dependencies": {
     "react": "19.3.1",

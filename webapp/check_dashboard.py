@@ -26,7 +26,7 @@ def check():
             assert 'Ahri' in groups.nth(0).inner_text() and '100.0%' in groups.nth(0).inner_text()
             assert 'Lux' in groups.nth(2).inner_text()
             page.get_by_role('link', name='View matches').click()
-            assert page.locator('[data-view="react-match-card"]').count() == 1
+            page.locator('[data-view="react-match-card"]').wait_for()
 
 
 if __name__ == '__main__':

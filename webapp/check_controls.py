@@ -17,6 +17,7 @@ def check():
         fetch.side_effect = lambda *a, **kw: game(2) if 'start_time' in kw else {'matches': []}
         update.click()
         fetch.assert_any_call('Alpha#NA1', start_time=latest)
+        cards.nth(1).wait_for()
         assert cards.count() == 2 and 'up to date' in page.locator('.notice-success').inner_text()
         fetch.side_effect = RiotAPIError('fixture', status_code=429)
         update.click()
@@ -24,6 +25,7 @@ def check():
         assert cards.count() == 2
         fetch.side_effect = None
         page.get_by_role('link', name='Retry loading matches').click()
+        cards.nth(1).wait_for()
         assert cards.count() == 2 and page.get_by_role('alert').count() == 0
         page.locator('[data-view="react-reset"] button').click()
         page.get_by_role('searchbox', name='Riot ID').wait_for(state='visible')

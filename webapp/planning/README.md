@@ -1,6 +1,6 @@
 # React port: planning index
 
-**Checkpoint:** the four hybrid milestones and the browser-rendered home page (5) are complete. Chunk 6 is complete. **Next eligible: 7 — React history page and controls.** The rest of the UI is not yet a browser React app.
+**Checkpoint:** the four hybrid milestones and the browser-rendered home page (5) are complete. Chunks 6–7 are complete. **Next eligible: 8 — React dashboard.** The rest of the UI is not yet a browser React app.
 
 ## Comparison boundary
 
@@ -14,9 +14,11 @@ Target: the browser renders complete views and owns UI interactions. The server 
 | --- | --- | --- | --- |
 | 5. Home page and client build | 1–4 | Complete | Local browser bundle mounts the whole page, shows all search error states, supports narrow screens, and submits the original Riot ID unchanged. Missing-build fallback works. |
 | 6. Match-history data contract | 5 | Complete | Return a documented JSON view model using the same Python loader as HTML. Verify empty, invalid, cached, paginated, remake and upstream-error fixtures; no secrets or unused raw API payloads. |
-| 7. React history page and controls | 6 | Not started | Render cards, rosters, scoreboard, summary, filters, pagination, and refresh/reset in the browser. Repeat history and controls checks without legacy templates or DOM scripts on the built path. |
+| 7. React history page and controls | 6 | Complete | Render cards, rosters, scoreboard, summary, filters, pagination, and refresh/reset in the browser. Repeat history and controls checks without legacy templates or DOM scripts on the built path. |
 | 8. React dashboard | 7 | Not started | Supply dashboard JSON and render ranked, unranked, partial and empty states in the browser. Verify navigation, identity and champion summaries against fixtures. |
 | 9. Frontend cutover | 8 | Not started | Verify deep links, back navigation, error recovery, keyboard/mobile use and clean-build startup across all pages; retire obsolete UI code and document deployment prerequisites. |
+
+**Chunk 7:** Built `/matches` mounts React with an escaped JSON snapshot of the API model. Filters and expansion are local React state; paging, player links and POST controls preserve native navigation. Build, both Python suites (26 + 2), five JS checks, and all four Chrome fixture workflows passed, including a check that the legacy history script was absent. No live or visual parity sign-off.
 
 **Chunk 6:** `/api/history` uses the original loader and presentation functions, then selects explicit UI fields. Offline cached/invalid/empty/error/remake/pagination and field-isolation tests passed (`uv run python -m unittest webapp.test_history_api`); build and baseline Python/JS suites passed. No live verification.
 
