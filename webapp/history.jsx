@@ -50,11 +50,11 @@ function Card({m, hidden}) {
         toggle.current?.focus();
     }
     return <article hidden={hidden} className={'match-entry ' + m.result} data-view="react-match-card"><div className="match-card" onClick={onCardClick}>
-        <div className="match-meta"><strong>{m.queue_name}</strong><strong className="match-result">{m.result_label}</strong><span>{m.duration_label}</span><time>{m.played_at}</time></div>
+        <div className="match-meta"><strong>{m.queue_name}</strong><strong className="match-result">{m.result_label}</strong><span>{m.duration_label}</span><time dateTime={m.played_at} title={m.played_at}>{m.played_label}</time></div>
         <div className="match-performance">{p ? <><Loadout p={p}/><strong>{p.champ_name} · {p.kills}/{p.deaths}/{p.assists}</strong><p>{p.kda_label} · CS {p.total_minions_killed} · P/Kill {p.kp == null ? '—' : `${p.kp}%`}</p><Items player={p}/></> : 'Player details unavailable'}</div>
         <div className="mini-rosters">{m.teams.map(t => <div key={t.id} className="mini-team">{t.players.map((r,i) => <div key={r.puuid || i}><PlayerLink player={r}/></div>)}</div>)}</div>
         <button ref={toggle} className="expand-match" aria-label={(open?'Collapse':'Expand')+' match details'} aria-controls={'details-'+m.match_id} aria-expanded={open} onClick={() => setOpen(!open)}>{open?'−':'+'}</button></div>
-        <div id={'details-'+m.match_id} hidden={!open} className="match-details"><span className="match-id">· {m.match_id}</span>{open && <><div role="region" aria-label="Full match scoreboard" className="scoreboard-scroll">{m.teams.map(t => <Scoreboard key={t.id} team={t}/>)}</div><button className="collapse-match" onClick={collapse}>Collapse</button></>}</div></article>;
+        <div id={'details-'+m.match_id} hidden={!open} className="match-details"><span className="match-id">· {m.match_id}</span>{open && <><div role="region" tabIndex={0} aria-label="Full match scoreboard" className="scoreboard-scroll">{m.teams.map(t => <Scoreboard key={t.id} team={t}/>)}</div><button className="collapse-match" onClick={collapse}>Collapse</button></>}</div></article>;
 }
 function Post({reset=false}) {
     return <form method="post" data-view={reset?'react-reset':'react-update'} action={reset?'/reset':playerUrl('/update')}><button className="button" type="submit">{reset?'Reset cached history':'Update'}</button></form>;
@@ -73,14 +73,17 @@ function History() {
     const visibleMatches = data.matches.filter(visible);
     const error = data.error || params.get('refresh_error');
     return <main className="page-shell"><header className="page-heading"><div><a href="/">LEMON · Find a player</a><h1>{data.has_player?data.player_name:'Match history'}</h1></div>
-        <form className="player-search" action="/matches"><label>Search a summoner <input required type="search" name="player_name" defaultValue={data.player_name}/></label><button>Search</button></form></header>
+        <form className="player-search" action="/matches"><label htmlFor="history-search">Search a summoner</label>
+            <div className="search-field"><input id="history-search" required type="search" name="player_name" placeholder="Game Name#TAG" defaultValue={data.player_name}/><button>Search</button></div></form></header>
         {error ? <div role="alert" className="notice notice-error">{messages[error] || 'Could not reach Riot. Try again shortly.'}</div> : params.has('refreshed') && <div role="status" className="notice-success">Match history is up to date.</div>}
         {data.has_player && <nav className="profile-tabs" aria-label="Player profile"><a href={playerUrl('/dashboard')}>View dashboard</a><Post/></nav>}
         {data.matches.length ? <><HistorySummary matches={visibleMatches}/>
-            <div className="filter-bar">{[['all','All games'],...queues].map(([id,name])=><button className="queue-filter" aria-pressed={id===queue} key={id} onClick={()=>filter(id,result)}>{name}</button>)}
-            <select aria-label="Filter by result" value={result} onChange={e=>filter(queue,e.target.value)}>{outcomes.map(v=><option key={v}>{v}</option>)}</select></div>
-            {data.matches.map(m=><Card key={m.match_id} m={m} hidden={!visible(m)}/>)}{!visibleMatches.length && <button onClick={()=>filter('all','all')}>No matching games · Clear filters</button>}</> : <h2>{data.has_player?'No matches yet':'Your next insight starts here'}</h2>}
+            <div className="filter-bar"><div className="queue-filters" role="group" aria-label="Filter by queue">{[['all','All games'],...queues].map(([id,name])=><button className={id===queue ? 'queue-filter active' : 'queue-filter'} aria-pressed={id===queue} key={id} onClick={()=>filter(id,result)}>{name}</button>)}</div>
+            <label className="outcome-filter"><select aria-label="Filter by result" value={result} onChange={e=>filter(queue,e.target.value)}>{outcomes.map(v=><option key={v} value={v}>{{all:'All results',victory:'Victories',defeat:'Defeats',remake:'Remakes',unknown:'Unknown'}[v]}</option>)}</select></label></div>
+            <div className="list-caption"><span aria-live="polite">{visibleMatches.length} of {data.matches.length} loaded matches shown</span><span>Most recent first ↓</span></div>
+            <div className="match-list">{data.matches.map(m=><Card key={m.match_id} m={m} hidden={!visible(m)}/>)}</div>{!visibleMatches.length && <button onClick={()=>filter('all','all')}>No matching games · Clear filters</button>}</> : <section className="empty-state"><h2>{data.has_player?'No matches yet':'Your next insight starts here'}</h2><p>{data.has_player?'Update the history to check for recent games.':'Search for a Riot ID to explore their matches, builds, and team performance.'}</p></section>}
         {data.next_offset != null && <a id="load-more" className="button" href={playerUrl('/matches',{offset:data.next_offset,queue,result})}>{data.error?'Retry loading matches':'Load more matches'}</a>}
+        {data.matches.length > 0 && data.next_offset == null && <p className="history-end">You've reached the end of this player's available match history.</p>}
         {data.has_player && <footer className="page-footer"><Post reset/></footer>}</main>;
 }
 createRoot(document.getElementById('client')).render(<History/>);

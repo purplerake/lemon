@@ -1966,3 +1966,7 @@ h1 > span {
         grid-template-columns: minmax(0, 1fr) 30px;
     }
 }
+
+/* Keep controls inside narrow viewports and footer text legible on its button. */
+.player-search { max-width: 100%; }
+.page-footer .button { color: var(--text); }

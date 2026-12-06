@@ -3,6 +3,7 @@ import argparse
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from statistics import median
+from math import ceil
 from tempfile import TemporaryDirectory
 from threading import Thread
 from time import perf_counter
@@ -27,7 +28,7 @@ def local_only(origin):
 
 
 @contextmanager
-def paired_pages(records):
+def paired_pages(records, *, engine='chrome', tailwind=None):
     if not server.build_ready():
         raise SystemExit('Build the webapp first: npm --prefix webapp run build')
     with ExitStack() as stack:
@@ -43,7 +44,7 @@ def paired_pages(records):
             for record in records:
                 stats.save_to_db(record, 'Alpha#NA1')
         pw = stack.enter_context(sync_playwright())
-        browser = pw.chromium.launch(channel='chrome')
+        browser = pw.chromium.launch(channel='chrome') if engine == 'chrome' else getattr(pw, engine).launch()
         stack.callback(browser.close)
         pages = {}
         for label, app in [('Python', legacy.app), ('React', server.app)]:
@@ -55,12 +56,15 @@ def paired_pages(records):
             origin = f'http://127.0.0.1:{http.server_port}'
             page = browser.new_page(base_url=origin)
             page.route('**/*', local_only(origin))
+            if tailwind and label == 'Python':
+                page.route('https://cdn.tailwindcss.com/?plugins=forms',
+                           lambda route: route.fulfill(path=tailwind, content_type='application/javascript'))
             pages[label] = page
         yield pages
 
 
-def compare(samples):
-    with paired_pages([sample_data()]) as pages:
+def compare(samples, tailwind=None):
+    with paired_pages([sample_data()], tailwind=tailwind) as pages:
         for route, selector in [('/', 'input[name=player_name]'), ('/matches?player_name=Alpha%23NA1', '.match-card'),
                                 ('/dashboard?player_name=Alpha%23NA1', 'h1')]:
             elapsed = {name: [] for name in pages}
@@ -74,13 +78,15 @@ def compare(samples):
                     assert response.status == 200 and not response.headers.get('x-lemon-frontend')
                     if i:
                         elapsed[name].append(ms)
-            print(route.split('?')[0], ' | '.join(f'{name}: median {median(values):.1f} ms' for name, values in elapsed.items()))
+            print(route.split('?')[0], ' | '.join(f'{name}: median {median(values):.1f}, p95 {sorted(values)[ceil(.95*len(values))-1]:.1f} ms' for name, values in elapsed.items()))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--samples', type=int, default=7)
-    count = parser.parse_args().samples
+    parser.add_argument('--tailwind', type=Path, help='Local copy of the baseline CDN script for styled measurements')
+    args = parser.parse_args()
+    count = args.samples
     if count < 1:
         parser.error('--samples must be positive')
-    compare(count)
+    compare(count, args.tailwind)

@@ -20,6 +20,7 @@ def participant(row):
 
 def match_card(match):
     card = select(match, 'match_id queue_id queue_name result result_label duration_label game_duration played_at')
+    card['played_label'] = players.time_ago(match.get('game_end_timestamp'))
     card['main_player'] = participant(match['main_player'])
     card['teams'] = [dict(select(team, 'id name result_label kills gold'),
                           players=[participant(row) for row in team['players']]) for team in match['teams']]
