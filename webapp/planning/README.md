@@ -77,3 +77,5 @@ Port the user interface to React under `webapp/`. Keep Riot access, SQLite and s
 | 4. Refresh and cache controls | 3 | Complete | Connect refresh and reset. Verify successful incremental refresh, cached history on a mocked Riot failure, a visible retry/error state, and reset returning home with an empty disposable cache. |
 
 For each chunk, run the React build and the checks covering its row. Run the existing regression suites from the repository root: `uv run python -m unittest discover -s tests -q` and `node tests/match_history.test.js`. Fixtures are sufficient for these gates; they are not evidence of live Riot access. Record the exact commands and results here rather than carrying forward an earlier run's result.
+
+Comparison tooling checkpoint: `uv run --with playwright python -m webapp.compare --samples 3` completed for home and cached match history against both loopback servers. Identical synthetic fixture; no real cache or credential used for requests. This was a harness smoke check, not a performance verdict. Next implementation chunk remains 8.
