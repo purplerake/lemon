@@ -63,8 +63,21 @@ def paired_pages(records, *, engine='chrome', tailwind=None):
         yield pages
 
 
-def compare(samples, tailwind=None):
-    with paired_pages([sample_data()], tailwind=tailwind) as pages:
+def history_records(count):
+    records = []
+    for number in range(1, count + 1):
+        record = sample_data()
+        match = record['matches'][0]
+        match.update(match_id=f'NA1_{number}', game_creation=number*1000,
+                     game_start_timestamp=number*1000, game_end_timestamp=number*1000+1800000)
+        for row in record['player_matches']:
+            row['match_id'] = match['match_id']
+        records.append(record)
+    return records
+
+
+def compare(samples, tailwind=None, games=1):
+    with paired_pages(history_records(games), tailwind=tailwind) as pages:
         for route, selector in [('/', 'input[name=player_name]'), ('/matches?player_name=Alpha%23NA1', '.match-card'),
                                 ('/dashboard?player_name=Alpha%23NA1', 'h1')]:
             elapsed = {name: [] for name in pages}
@@ -85,8 +98,11 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--samples', type=int, default=7)
     parser.add_argument('--tailwind', type=Path, help='Local copy of the baseline CDN script for styled measurements')
+    parser.add_argument('--games', type=int, default=1, help='Number of synthetic cached matches per app')
     args = parser.parse_args()
+    if args.games < 1:
+        parser.error('--games must be positive')
     count = args.samples
     if count < 1:
         parser.error('--samples must be positive')
-    compare(count, args.tailwind)
+    compare(count, args.tailwind, args.games)

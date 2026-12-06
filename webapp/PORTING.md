@@ -27,7 +27,7 @@ From this directory, after building, with Chrome installed:
 
 ```sh
 uv sync --locked --group test
-uv run --locked --group test python -m unittest lemon_web.test_history_api lemon_web.test_riot_api -q
+uv run --locked --group test python -m unittest discover -s lemon_web -t . -q
 for check in home history dashboard controls cutover; do
   uv run --locked --group test python -m lemon_web.check_"$check" || exit 1
 done
@@ -47,3 +47,5 @@ Only the optional repository-level comparison tools exercise both applications. 
 | Handle a missing champion image | A document-level error handler tries the canonical filename or patch manifest. | `ImageSlot` handles the failed image locally; `champion-image.js` shares a manifest request per patch and only retries the official asset origin. |
 
 From the repository root, `uv run --project webapp --group test python -m webapp.check_parity` drives both apps with the same synthetic matches. It compares the visible match count and nine displayed statistics across five filter states, then checks expansion, collapse focus and player navigation. From the standalone project, `node --test champion-image.test.js` checks image recovery with mocked requests. These checks compare specific behavior, not pixels or live Riot results.
+
+See the [comparison test report](qa/README.md) for paired desktop/mobile screenshots, browser and transport coverage, measured timing distributions, reproduction instructions, and the optional credentialed smoke check.
