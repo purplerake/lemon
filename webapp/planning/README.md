@@ -1,6 +1,6 @@
 # React port: planning index
 
-**Checkpoint:** frontend milestones 1–9 and the subsequent application-independence change are complete. **Next eligible: none.**
+**Checkpoint:** frontend milestones 1–9 and the subsequent application-independence change are complete. The next testing project is the [offline functional testing plan](offline-functional-testing.md), starting with the shared-opponent history regression.
 
 ## Current application boundary
 
