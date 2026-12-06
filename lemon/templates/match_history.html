@@ -124,10 +124,8 @@
                     <div class="history-actions">
                         <a href="{{ url_for('dashboard', player_name=player_name) }}">View dashboard <span
                                 aria-hidden="true">↗</span></a>
-                        <form action="{{ url_for('update', player_name=player_name) }}" method="post" data-loading-form>
-                            <button type="submit" class="button button-primary" data-loading-label="Updating…"><span
-                                    aria-hidden="true">↻</span> Update</button>
-                        </form>
+                        {% set control_url = url_for('update', player_name=player_name) %}
+                        {% include ['build/update.html', 'history/update.html'] %}
                     </div>
                     {% endif %}
                 </div>
@@ -229,10 +227,8 @@
         <footer class="page-footer">
             <span>LEMON <span class="footer-dot">/</span> A closer look at your game.</span>
             {% if has_player %}
-            <form action="{{ url_for('reset') }}" method="post" data-loading-form>
-                <button type="submit" class="reset-history" data-loading-label="Resetting…">Reset cached
-                    history</button>
-            </form>
+            {% set control_url = url_for('reset') %}
+            {% include ['build/reset.html', 'history/reset.html'] %}
             {% endif %}
         </footer>
     </main>

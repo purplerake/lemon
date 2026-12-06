@@ -2,6 +2,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MatchCard, historySlots } from './match-card.js';
+import { Refresh, Reset } from "./cache-controls.js";
 import { Identity, ChampionGroups } from "./dashboard.js";
 
 const directory = new URL('../lemon/templates/build/', import.meta.url);
@@ -18,3 +19,5 @@ await build('dashboard_identity.html', Identity, { RANKICON: "{{ url_for('static
 await build('dashboard_champions.html', ChampionGroups, {
     WINRATE: "{{ '%.1f'|format(row.win_rate) }}", KDA: "{{ row.kda if row.kda is not none else 'Perfect' }}",
 });
+await build('update.html', Refresh);
+await build('reset.html', Reset);
