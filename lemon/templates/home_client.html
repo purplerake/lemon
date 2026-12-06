@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lemon</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='build/home.css') }}">
+    <script type="module" src="{{ url_for('static', filename='build/home.js') }}"></script>
+</head>
+<body>
+    <div id="lemon-home" data-home-url="{{ url_for('index') }}" data-matches-url="{{ url_for('matches') }}"></div>
+    <noscript>{% include 'home_search_fallback.html' %}</noscript>
+</body>
+</html>

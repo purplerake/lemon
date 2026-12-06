@@ -2,6 +2,14 @@
   "name": "lemon-webapp",
   "private": true,
   "type": "module",
-  "scripts": { "build": "node build-home.js && node build-views.js" },
-  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" }
+  "scripts": {
+    "build": "esbuild home.jsx --bundle --minify --format=esm --outfile=../lemon/static/build/home.js && node build-views.js"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
 }

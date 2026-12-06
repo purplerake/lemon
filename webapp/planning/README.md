@@ -1,6 +1,22 @@
 # React port: planning index
 
-**Checkpoint:** all four planned chunks complete. **Next eligible: none.**
+**Checkpoint:** the four hybrid milestones and the browser-rendered home page (5) are complete. **Next eligible: 6 — match-history data contract.** The rest of the UI is not yet a browser React app.
+
+## Browser React phase
+
+Target: the browser renders complete views and owns UI interactions. The server owns credentials, Riot requests, cache writes, and statistics. A Python-free backend would be a separate server migration, not something React can safely replace in the browser.
+
+| Chunk | Depends on | Status | Required acceptance checks |
+| --- | --- | --- | --- |
+| 5. Home page and client build | 1–4 | Complete | Local browser bundle mounts the whole page, shows all search error states, supports narrow screens, and submits the original Riot ID unchanged. Missing-build fallback works. |
+| 6. Match-history data contract | 5 | Not started | Return a documented JSON view model using the same Python loader as HTML. Verify empty, invalid, cached, paginated, remake and upstream-error fixtures; no secrets or unused raw API payloads. |
+| 7. React history page and controls | 6 | Not started | Render cards, rosters, scoreboard, summary, filters, pagination, and refresh/reset in the browser. Repeat history and controls checks without legacy templates or DOM scripts on the built path. |
+| 8. React dashboard | 7 | Not started | Supply dashboard JSON and render ranked, unranked, partial and empty states in the browser. Verify navigation, identity and champion summaries against fixtures. |
+| 9. Frontend cutover | 8 | Not started | Verify deep links, back navigation, error recovery, keyboard/mobile use and clean-build startup across all pages; retire obsolete UI code and document deployment prerequisites. |
+
+**Chunk 5 decisions and evidence:** the production build bundles React locally; the home route passes only app-relative URLs to a client mount point. The form uses a native GET rather than introducing a router for routes still served by Flask. Passed `npm --prefix webapp ci --ignore-scripts`, `npm --prefix webapp run build`, `uv run python -m unittest discover -s tests -q` (26), `node tests/match_history.test.js` (5), and `uv run --with playwright python -m webapp.check_<view>` for home, history, dashboard, and controls. Home checks cover all known error codes and an unknown code, 375px layout width, required input, encoded search, and missing assets. Local Chrome and synthetic data only; no live Riot, visual parity sign-off, or deployment.
+
+## Earlier hybrid checkpoints (historical)
 
 The React home form builds to a Flask template fragment. Native HTML handles validation and query encoding; the original form remains available when no build exists. The surrounding page and `/matches` are still Flask-rendered.
 

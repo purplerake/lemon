@@ -1,57 +1,46 @@
-"""Run from the repo root: uv run --with playwright python -m webapp.check_home"""
-
-from pathlib import Path
+"""Run after building: uv run --with playwright python -m webapp.check_home"""
 from tempfile import TemporaryDirectory
-from threading import Thread
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from playwright.sync_api import sync_playwright
-from werkzeug.serving import make_server
-
-from lemon import app, database
+from lemon import app
+from .browser_fixture import fixture
 
 
 def check():
-    # Fail instead of accidentally verifying the pre-build fallback form.
-    template = app.app.jinja_env.get_template("build/home_search.html")
-    fragment = template.render(matches_url="/matches")
-    assert fragment.strip() in app.app.test_client().get("/").get_data(as_text=True)
-    with (
-        TemporaryDirectory() as tmp,
-        patch.object(database, "DATABASE_PATH", Path(tmp) / "test.db"),
-        patch.object(app, "get_api_key", return_value=""),
-        patch.object(app, "fetch_recent_games", return_value={"matches": []}) as fetch,
-        make_server("127.0.0.1", 0, app.app) as server,
-        sync_playwright() as playwright,
-    ):
-        origin = f"http://127.0.0.1:{server.server_port}"
-        browser = playwright.chromium.launch(channel="chrome")
-        thread = Thread(target=server.serve_forever)
-        thread.start()
-        try:
-            page = browser.new_page()
-            page.route("**/*", lambda r: r.continue_() if r.request.url.startswith(origin + "/") else r.abort())
-            page.goto(origin)
-            field = page.get_by_role("searchbox", name="Riot ID", exact=True)
-            submit = page.get_by_role("button", name="Search player")
+    with TemporaryDirectory() as no_assets, patch.object(type(app.app), 'static_folder', no_assets):
+        html = app.app.test_client().get('/').get_data(as_text=True)
+        assert 'home-player-search' in html and 'id="lemon-home"' not in html
+
+    with fixture() as (page, fetch):
+        errors = []
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        root = page.locator('#lemon-home')
+        for code, expected in [('invalid_player', 'Enter both'), ('player_not_found', 'not find'),
+                               ('invalid_key', 'rejected'), ('rate_limited', 'rate-limiting'),
+                               ('unknown', 'could not be loaded')]:
+            page.goto('/?search_error=' + code)
+            assert expected in root.get_by_role('alert').inner_text()
+        page.set_viewport_size({'width': 375, 'height': 812})
+        page.goto('/')
+        assert 'Know the game' in root.get_by_role('heading', level=1).inner_text()
+        assert root.get_by_role('listitem').count() == 3
+        assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth')
+        field = root.get_by_role('searchbox', name='Riot ID', exact=True)
+        submit = root.get_by_role('button', name='Search player')
+        submit.click()
+        assert field.evaluate('el => el.validity.valueMissing') and urlsplit(page.url).path == '/'
+        field.fill('Game Name#TAG')
+        with page.expect_navigation() as nav:
             submit.click()
-            assert field.evaluate("el => el.validity.valueMissing")
-            assert page.url == origin + "/"
-            field.fill("Game Name#TAG")
-            with page.expect_navigation() as navigation:
-                submit.click()
-            assert navigation.value.status == 200
-            url = urlsplit(page.url)
-            assert url.path == "/matches" and not url.fragment
-            assert parse_qs(url.query) == {"player_name": ["Game Name#TAG"]}
-            assert fetch.call_args.args == ("Game Name#TAG",)
-        finally:
-            server.shutdown()
-            thread.join()
-            browser.close()
+        assert nav.value.status == 200
+        url = urlsplit(page.url)
+        assert url.path == '/matches' and not url.fragment
+        assert parse_qs(url.query) == {'player_name': ['Game Name#TAG']}
+        assert fetch.call_args.args == ('Game Name#TAG',)
+        assert not errors, errors
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     check()
-    print("Home search passed (local Chrome, mocked match data).")
+    print('React home mount, errors, mobile search and no-build fallback passed.')

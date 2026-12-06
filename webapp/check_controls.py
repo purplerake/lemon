@@ -26,7 +26,8 @@ def check():
         page.get_by_role('link', name='Retry loading matches').click()
         assert cards.count() == 2 and page.get_by_role('alert').count() == 0
         page.locator('[data-view="react-reset"] button').click()
-        assert urlsplit(page.url).path == '/' and page.get_by_role('searchbox', name='Riot ID').is_visible()
+        page.get_by_role('searchbox', name='Riot ID').wait_for(state='visible')
+        assert urlsplit(page.url).path == '/'
         with closing(database.connect()) as connection:
             for table in ('players', 'matches', 'player_matches', 'rank_cache'):
                 assert connection.execute(f'SELECT COUNT(*) FROM {table}').fetchone()[0] == 0

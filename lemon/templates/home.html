@@ -50,8 +50,7 @@
             <p class="mt-7 max-w-xl text-base leading-7 text-white/60">
                 Search a Riot ID to load match history, builds, team context, and a player-specific dashboard.
             </p>
-            {% set matches_url = url_for('matches') %}
-            {% include ['build/home_search.html', 'home_search_fallback.html'] %}
+            {% include 'home_search_fallback.html' %}
             {% if search_error %}
             <div
                 class="mt-6 max-w-2xl rounded-xl border border-red-300/25 bg-red-400/10 px-4 py-3 text-sm text-red-100">

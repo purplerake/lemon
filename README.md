@@ -13,6 +13,8 @@ API_KEY=RGAPI-your-key
 Install dependencies and start the app:
 
 ```bash
+npm --prefix webapp ci
+npm --prefix webapp run build
 uv sync
 uv run python -m lemon.app
 ```
