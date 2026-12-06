@@ -1,0 +1,7 @@
+{
+  "name": "lemon-webapp",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "node build-home.js" },
+  "dependencies": { "react": "19.3.1", "react-dom": "19.3.1" }
+}

@@ -1,0 +1,41 @@
+# React port: planning index
+
+**Checkpoint:** chunk 1 complete. **Next eligible: 2 — match history.**
+
+The React home form builds to a Flask template fragment. Native HTML handles validation and query encoding; the original form remains available when no build exists. The surrounding page and `/matches` are still Flask-rendered.
+
+Checks run for chunk 1:
+
+- `npm --prefix webapp ci --ignore-scripts` and `npm --prefix webapp run build` passed.
+- `uv run --with playwright python -m webapp.check_home` passed with local Chrome, a disposable database and a mocked match fetch. The built form had an accessible Riot ID label, blocked an empty submission, and sent `Game Name#TAG` intact to `/matches` (HTTP 200).
+- `uv run python -m unittest discover -s tests -q` passed (26 tests); `node tests/match_history.test.js` passed (5 checks). No live Riot lookup or visual comparison was performed.
+
+## When the user says `start`
+
+Only a message consisting of the exact word `start` authorizes one implementation chunk. Quoting it in a planning request does not count.
+
+1. Read this index and its last checkpoint. Check the repository, branch, upstream, working tree and pending commits. In index order, choose the first unfinished chunk whose dependencies are complete. If it has a checkpoint, reconcile it with the tree and resume at its first unfinished step. Do not ask the user to select a chunk or approve an approach. If none remain, report that and stop.
+2. Implement only that chunk, run its required acceptance checks, and fix failures within scope. Use the Python behavior and the architecture below as guides. Make routine design, library and implementation decisions independently; briefly record consequential decisions and why they were made.
+3. Update this index before checkpointing: record chunk and status, work saved, checks **actually run** and their outcomes, limitations, and next eligible chunk or resume step. Label synthetic fixtures, mocked services, and live verification separately. Mark **complete** only when all required checks pass. Apply the safeguards below to every commit and push.
+4. Stop after the selected chunk. If a required check cannot run or pass safely, save safe progress, mark the chunk **blocked**, and record the exact blocker and retry step. Do not use spare time to start another chunk or enlarge this one.
+5. Give a short, plain-English handoff: what works now; what was verified and whether the checkpoint reached GitHub; and what another `start` will do. Ask a specific question only if there is no safe way forward without user action (for example, unexpected repository changes, a credential needed through a safe channel, a charge, or an irreversible action). Do not request a general review.
+
+## Checkpoint safeguards
+
+- Expected destination: `purplerake/lemon`, branch `webapp`, tracking `origin/webapp`. Confirm the destination, intended branch and repository visibility before publishing; do not change visibility. Never push to `main`, another repository, or an unverified destination.
+- Inspect the working tree, staged diff and outgoing commits before publishing. Stage only reviewed chunk files and their planning update. Preserve unrelated work; do not overwrite, reset, force-push, or bypass a divergence. Stop if unexpected state makes the checkpoint unsafe.
+- Keep Riot credentials server-side. Exclude `.env` files, tokens, local databases, real player records, private logs and generated artifacts from commits, fixtures and handoffs. Use synthetic data and a disposable database for checks, especially reset tests.
+- Report a GitHub checkpoint only after verifying that the remote branch contains the commit. If publication is blocked, distinguish saved local work from a verified remote checkpoint.
+
+## Architecture and chunk order
+
+Port the user interface to React under `webapp/`. Keep Riot access, SQLite and statistics on the Python side; expose only the data a view needs. The Flask routes, templates and existing Python and JavaScript tests are the behavior reference. Start with a React search form that can hand off to the existing matches page; this gives chunk 1 a usable endpoint without requiring chunk 2.
+
+| Chunk | Depends on | Status | Scope and required acceptance checks |
+| --- | --- | --- | --- |
+| 1. Home search | None | Complete | Build and render the React home page. Verify the labeled search field, required empty-input handling, and submission of `Game Name#TAG` to `/matches` with the full `player_name` value (including `#`) intact. Stop at the existing matches page. |
+| 2. Match history | 1 | Not started | Serve and render history from the Python presentation layer. With fixtures, verify empty and invalid searches, match order, pagination, queue filters, expandable team details, player links, and summary totals. Compare unknown values and remakes with the existing presentation tests. |
+| 3. Profile dashboard | 2 | Not started | Render identity, rank and cached champion summaries. Verify navigation between dashboard and history; compare ranked, unranked and empty-cache fixtures with the Python dashboard. |
+| 4. Refresh and cache controls | 3 | Not started | Connect refresh and reset. Verify successful incremental refresh, cached history on a mocked Riot failure, a visible retry/error state, and reset returning home with an empty disposable cache. |
+
+For each chunk, run the React build and the checks covering its row. Run the existing regression suites from the repository root: `uv run python -m unittest discover -s tests -q` and `node tests/match_history.test.js`. Fixtures are sufficient for these gates; they are not evidence of live Riot access. Record the exact commands and results here rather than carrying forward an earlier run's result.
