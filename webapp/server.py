@@ -1,7 +1,8 @@
 """Web UI adapter. Launch via python -m webapp.run in its own process."""
 from pathlib import Path
 
-from flask import redirect, url_for, render_template, request, send_from_directory
+from flask import make_response, redirect, url_for, render_template, request, send_from_directory
+from jinja2 import ChoiceLoader
 from lemon import app as legacy
 
 from .dashboard_api import dashboard_model
@@ -11,14 +12,29 @@ ROOT = Path(__file__).resolve().parent
 BUNDLES = ROOT / 'dist'
 app = legacy.LemonApp(__name__, static_folder=legacy.app.static_folder, static_url_path='/static')
 app.add_url_rule('/api/history', view_func=history)
+# Share the unchanged original templates only for the explicitly tagged fallback.
+app.jinja_loader = ChoiceLoader([app.jinja_loader, legacy.app.jinja_loader])
 app.jinja_env.filters['timeago'] = legacy.time_ago
+
+
+REQUIRED_ASSETS = ('home.js', 'home.css', 'history.js', 'dashboard.js', 'dashboard.css')
+
+
+def build_ready():
+    return all((BUNDLES / name).is_file() for name in REQUIRED_ASSETS)
+
+
+def fallback(handler):
+    response = make_response(handler())
+    response.headers['X-Lemon-Frontend'] = 'python-fallback'
+    return response
 
 
 @app.get('/')
 def index():
-    if all((BUNDLES / name).is_file() for name in ('home.js', 'home.css')):
+    if build_ready():
         return render_template('home_client.html')
-    return render_template('home.html', search_error=request.args.get('search_error'))
+    return fallback(legacy.index)
 
 
 @app.get('/assets/<path:filename>')
@@ -36,8 +52,8 @@ for path, endpoint, method in [
 
 @app.get('/matches')
 def matches():
-    if not (BUNDLES / 'history.js').is_file():
-        return legacy.matches()
+    if not build_ready():
+        return fallback(legacy.matches)
     return render_template('client.html', title='Match history', view='history', model=history())
 
 
@@ -49,6 +65,8 @@ def dashboard_json():
 
 @app.get('/dashboard')
 def dashboard():
+    if not build_ready():
+        return fallback(legacy.dashboard)
     model, _ = dashboard_json()
     if 'error' in model:
         query = {'search_error': 'invalid_player'} if model['error'] == 'invalid_player' else {}

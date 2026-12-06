@@ -26,7 +26,7 @@ def local_only(origin):
 
 
 def compare(samples):
-    if not all((server.BUNDLES / asset).is_file() for asset in ('home.js', 'home.css', 'history.js')):
+    if not server.build_ready():
         raise SystemExit('Build the webapp first: npm --prefix webapp run build')
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(TemporaryDirectory()))
@@ -34,6 +34,7 @@ def compare(samples):
         stack.enter_context(patch.object(database, 'DATABASE_PATH', tmp / 'fixture.db'))
         stack.enter_context(patch.object(legacy, 'get_api_key', return_value=''))
         stack.enter_context(patch.object(legacy, 'fetch_recent_games', return_value={'matches': []}))
+        stack.enter_context(patch.object(match_stats, 'get_api_key', return_value=''))
         database.init_db()
         match_stats.save_to_db(sample_data(), 'Alpha#NA1')
         pw = stack.enter_context(sync_playwright())
@@ -50,7 +51,8 @@ def compare(samples):
             page = browser.new_page(base_url=origin)
             page.route('**/*', local_only(origin))
             pages[label] = page
-        for route, selector in [('/', 'input[name=player_name]'), ('/matches?player_name=Alpha%23NA1', '.match-card')]:
+        for route, selector in [('/', 'input[name=player_name]'), ('/matches?player_name=Alpha%23NA1', '.match-card'),
+                                ('/dashboard?player_name=Alpha%23NA1', 'h1')]:
             elapsed = {name: [] for name in pages}
             for i in range(samples + 1):
                 for name in (list(pages) if i % 2 == 0 else list(reversed(pages))):
@@ -59,7 +61,7 @@ def compare(samples):
                     response = page.goto(route, wait_until='commit')
                     page.locator(selector).first.wait_for(state='visible')
                     ms = 1000 * (perf_counter() - start)
-                    assert response.status == 200
+                    assert response.status == 200 and not response.headers.get('x-lemon-frontend')
                     if i:
                         elapsed[name].append(ms)
             print(route.split('?')[0], ' | '.join(f'{name}: median {median(values):.1f} ms' for name, values in elapsed.items()))

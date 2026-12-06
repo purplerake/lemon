@@ -1,6 +1,6 @@
 # React port: planning index
 
-**Checkpoint:** chunks 1–8 complete. **Next eligible: 9 — frontend cutover.**
+**Checkpoint:** all nine planned chunks complete. **Next eligible: none.** Home, history and dashboard mount in browser React; Python data services remain shared.
 
 ## Comparison boundary
 
@@ -16,7 +16,9 @@ Target: the browser renders complete views and owns UI interactions. The server 
 | 6. Match-history data contract | 5 | Complete | Return a documented JSON view model using the same Python loader as HTML. Verify empty, invalid, cached, paginated, remake and upstream-error fixtures; no secrets or unused raw API payloads. |
 | 7. React history page and controls | 6 | Complete | Render cards, rosters, scoreboard, summary, filters, pagination, and refresh/reset in the browser. Repeat history and controls checks without legacy templates or DOM scripts on the built path. |
 | 8. React dashboard | 7 | Complete | Supply dashboard JSON and render ranked, unranked, partial and empty states in the browser. Verify navigation, identity and champion summaries against fixtures. |
-| 9. Frontend cutover | 8 | Not started | Verify deep links, back navigation, error recovery, keyboard/mobile use and clean-build startup across all pages; retire obsolete UI code and document deployment prerequisites. |
+| 9. Frontend cutover | 8 | Complete | Verify deep links, back navigation, error recovery, keyboard/mobile use and clean-build startup across all pages; retire obsolete UI code and document deployment prerequisites. |
+
+**Chunk 9:** Removed the fragment generator and duplicate UI templates. All built pages load only their React entry; incomplete builds use the unchanged Python templates with a fallback header. Fixed a hidden dashboard link on mobile. Passed the original 26 Python and 5 JS checks, 2 history API tests, five Chrome fixture suites (`home`, `history`, `dashboard`, `controls`, `cutover`), and the three-route offline comparison (`--samples 3`). Verified clean tracked-source startup with `npm ci --ignore-scripts`, production build, `uv sync --locked` and `python -m webapp.run` on port 5001. No live Riot request, pixel-level parity claim, production deployment or performance verdict.
 
 **Chunk 8:** Dashboard JSX renders the complete view from the same public profile and cache summary as `/api/dashboard`. The API returns HTTP 400 on missing/invalid input; HTML navigation redirects to home. Build, original Python (26) and JS (5) checks, history API (2) and `uv run --with playwright python -m webapp.check_dashboard` passed. Chrome covered empty, partial, unranked and ranked fixtures and navigation, not live Riot.
 
@@ -80,4 +82,4 @@ Port the user interface to React under `webapp/`. Keep Riot access, SQLite and s
 
 For each chunk, run the React build and the checks covering its row. Run the existing regression suites from the repository root: `uv run python -m unittest discover -s tests -q` and `node tests/match_history.test.js`. Fixtures are sufficient for these gates; they are not evidence of live Riot access. Record the exact commands and results here rather than carrying forward an earlier run's result.
 
-Comparison tooling checkpoint: `uv run --with playwright python -m webapp.compare --samples 3` completed for home and cached match history against both loopback servers. Identical synthetic fixture; no real cache or credential used for requests. This was a harness smoke check, not a performance verdict. Next implementation chunk remains 8.
+Comparison tooling checkpoint: `uv run --with playwright python -m webapp.compare --samples 3` completed for home and cached match history against both loopback servers. Identical synthetic fixture; no real cache or credential used for requests. This was a harness smoke check, not a performance verdict. At that earlier checkpoint, chunk 8 was next.

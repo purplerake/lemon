@@ -56,7 +56,7 @@ function History() {
     return <main className="page-shell"><header className="page-heading"><div><a href="/">LEMON · Find a player</a><h1>{data.has_player?data.player_name:'Match history'}</h1></div>
         <form className="player-search" action="/matches"><label>Search a summoner <input required type="search" name="player_name" defaultValue={data.player_name}/></label><button>Search</button></form></header>
         {error ? <div role="alert" className="notice notice-error">{messages[error] || 'Could not reach Riot. Try again shortly.'}</div> : params.has('refreshed') && <div role="status" className="notice-success">Match history is up to date.</div>}
-        {data.has_player && <nav className="history-actions"><a href={playerUrl('/dashboard')}>View dashboard</a><Post/></nav>}
+        {data.has_player && <nav className="profile-tabs" aria-label="Player profile"><a href={playerUrl('/dashboard')}>View dashboard</a><Post/></nav>}
         {data.matches.length ? <><section className="history-overview"><strong><span data-stat="games">{rows.length}</span> games · <span data-stat="wins">{wins}</span>W / <span data-stat="losses">{losses}</span>L</strong>
             <span>{wins+losses?Math.round(100*wins/(wins+losses)):0}% wins · KDA {rows.length ? (total('deaths') ? ((total('kills')+total('assists'))/total('deaths')).toFixed(2) : 'Perfect') : '—'} · CS/min {duration?(60*total('total_minions_killed')/duration).toFixed(1):'—'}</span></section>
             <div className="filter-bar">{[['all','All games'],...queues].map(([id,name])=><button className="queue-filter" aria-pressed={id===queue} key={id} onClick={()=>filter(id,result)}>{name}</button>)}
