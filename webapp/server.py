@@ -4,9 +4,12 @@ from pathlib import Path
 from flask import render_template, request, send_from_directory
 from lemon import app as legacy
 
+from .history_api import history
+
 ROOT = Path(__file__).resolve().parent
 BUNDLES = ROOT / 'dist'
 app = legacy.LemonApp(__name__, static_folder=legacy.app.static_folder, static_url_path='/static')
+app.add_url_rule('/api/history', view_func=history)
 app.jinja_env.filters['timeago'] = legacy.time_ago
 
 
