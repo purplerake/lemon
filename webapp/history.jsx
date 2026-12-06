@@ -1,5 +1,6 @@
 import React, {useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {HistorySummary} from './history-summary.jsx';
 
 const data = JSON.parse(document.getElementById('initial-data').textContent);
 const params = new URLSearchParams(location.search);
@@ -43,25 +44,24 @@ function Post({reset=false}) {
 function History() {
     const queues = new Map([['420','Ranked Solo/Duo'],['440','Ranked Flex'],['450','ARAM'],...data.matches.map(m => [String(m.queue_id),m.queue_name])]);
     const [queue,Q] = useState(queues.has(params.get('queue'))?params.get('queue'):'all');
-    const [result,R] = useState(params.get('result') || 'all');
+    const outcomes = ['all','victory','defeat', ...['remake','unknown'].filter(value => data.matches.some(m => m.result === value))];
+    const [result,R] = useState(outcomes.includes(params.get('result')) ? params.get('result') : 'all');
     function filter(q,r) {
         Q(q); R(r); const url = new URL(location.href);
         for (const [key,v] of [['queue',q],['result',r]]) v === 'all' ? url.searchParams.delete(key) : url.searchParams.set(key,v);
         window.history.replaceState(null,'',url);
     }
     const visible = m => (queue==='all'||String(m.queue_id)===queue) && (result==='all'||result===m.result);
-    const rows = data.matches.filter(m => visible(m) && m.main_player), wins=rows.filter(m=>m.result==='victory').length, losses=rows.filter(m=>m.result==='defeat').length;
-    const total = key => rows.reduce((sum,m)=>sum+m.main_player[key],0), duration=rows.reduce((s,m)=>s+m.game_duration,0);
+    const visibleMatches = data.matches.filter(visible);
     const error = data.error || params.get('refresh_error');
     return <main className="page-shell"><header className="page-heading"><div><a href="/">LEMON · Find a player</a><h1>{data.has_player?data.player_name:'Match history'}</h1></div>
         <form className="player-search" action="/matches"><label>Search a summoner <input required type="search" name="player_name" defaultValue={data.player_name}/></label><button>Search</button></form></header>
         {error ? <div role="alert" className="notice notice-error">{messages[error] || 'Could not reach Riot. Try again shortly.'}</div> : params.has('refreshed') && <div role="status" className="notice-success">Match history is up to date.</div>}
         {data.has_player && <nav className="profile-tabs" aria-label="Player profile"><a href={playerUrl('/dashboard')}>View dashboard</a><Post/></nav>}
-        {data.matches.length ? <><section className="history-overview"><strong><span data-stat="games">{rows.length}</span> games · <span data-stat="wins">{wins}</span>W / <span data-stat="losses">{losses}</span>L</strong>
-            <span>{wins+losses?Math.round(100*wins/(wins+losses)):0}% wins · KDA {rows.length ? (total('deaths') ? ((total('kills')+total('assists'))/total('deaths')).toFixed(2) : 'Perfect') : '—'} · CS/min {duration?(60*total('total_minions_killed')/duration).toFixed(1):'—'}</span></section>
+        {data.matches.length ? <><HistorySummary matches={visibleMatches}/>
             <div className="filter-bar">{[['all','All games'],...queues].map(([id,name])=><button className="queue-filter" aria-pressed={id===queue} key={id} onClick={()=>filter(id,result)}>{name}</button>)}
-            <select aria-label="Filter by result" value={result} onChange={e=>filter(queue,e.target.value)}>{['all','victory','defeat','remake','unknown'].map(v=><option key={v}>{v}</option>)}</select></div>
-            {data.matches.map(m=><Card key={m.match_id} m={m} hidden={!visible(m)}/>)}{!data.matches.some(visible) && <button onClick={()=>filter('all','all')}>No matching games · Clear filters</button>}</> : <h2>{data.has_player?'No matches yet':'Your next insight starts here'}</h2>}
+            <select aria-label="Filter by result" value={result} onChange={e=>filter(queue,e.target.value)}>{outcomes.map(v=><option key={v}>{v}</option>)}</select></div>
+            {data.matches.map(m=><Card key={m.match_id} m={m} hidden={!visible(m)}/>)}{!visibleMatches.length && <button onClick={()=>filter('all','all')}>No matching games · Clear filters</button>}</> : <h2>{data.has_player?'No matches yet':'Your next insight starts here'}</h2>}
         {data.next_offset != null && <a id="load-more" className="button" href={playerUrl('/matches',{offset:data.next_offset,queue,result})}>{data.error?'Retry loading matches':'Load more matches'}</a>}
         {data.has_player && <footer className="page-footer"><Post reset/></footer>}</main>;
 }

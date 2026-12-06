@@ -1,6 +1,6 @@
 """Offline, warm navigation-to-visible-content comparison; not a production load test."""
 import argparse
-from contextlib import ExitStack
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from statistics import median
 from tempfile import TemporaryDirectory
@@ -26,7 +26,8 @@ def local_only(origin):
     return handle
 
 
-def compare(samples):
+@contextmanager
+def paired_pages(records):
     if not server.build_ready():
         raise SystemExit('Build the webapp first: npm --prefix webapp run build')
     with ExitStack() as stack:
@@ -39,7 +40,8 @@ def compare(samples):
             stack.enter_context(patch.object(services, 'fetch_recent_games', return_value={'matches': []}))
             stack.enter_context(patch.object(stats, 'get_api_key', return_value=''))
             db.init_db()
-            stats.save_to_db(sample_data(), 'Alpha#NA1')
+            for record in records:
+                stats.save_to_db(record, 'Alpha#NA1')
         pw = stack.enter_context(sync_playwright())
         browser = pw.chromium.launch(channel='chrome')
         stack.callback(browser.close)
@@ -54,6 +56,11 @@ def compare(samples):
             page = browser.new_page(base_url=origin)
             page.route('**/*', local_only(origin))
             pages[label] = page
+        yield pages
+
+
+def compare(samples):
+    with paired_pages([sample_data()]) as pages:
         for route, selector in [('/', 'input[name=player_name]'), ('/matches?player_name=Alpha%23NA1', '.match-card'),
                                 ('/dashboard?player_name=Alpha%23NA1', 'h1')]:
             elapsed = {name: [] for name in pages}
