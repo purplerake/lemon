@@ -1,0 +1,9 @@
+[project]
+name = "lemon-webapp"
+version = "0.1.0"
+description = "Independent API for the Lemon React frontend"
+requires-python = ">=3.13"
+dependencies = ["flask>=3.1.3", "python-dotenv>=1.1.1", "requests>=2.33.1"]
+
+[dependency-groups]
+test = ["playwright"]

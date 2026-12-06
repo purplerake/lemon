@@ -1,8 +1,8 @@
-"""Run after building: uv run --with playwright python -m webapp.check_history"""
+"""Run after building: uv run --with playwright python -m lemon_web.check_history"""
 from unittest.mock import patch
 
-from lemon import app, match_stats
-from tests.test_match_history import full_match
+from .domain import players as app, match_stats
+from .fixtures import full_match
 from .browser_fixture import fixture, game
 
 

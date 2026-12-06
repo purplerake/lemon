@@ -1,21 +1,15 @@
-"""Web UI adapter. Launch via python -m webapp.run in its own process."""
-from pathlib import Path
+"""Independent API and React asset server. Start with python -m lemon_web.run."""
+from flask import Flask, redirect, render_template, request, send_from_directory, url_for
 
-from flask import make_response, redirect, url_for, render_template, request, send_from_directory
-from jinja2 import ChoiceLoader
-from lemon import app as legacy
-
+from .actions import actions
+from .config import ROOT
 from .dashboard_api import dashboard_model
 from .history_api import history
 
-ROOT = Path(__file__).resolve().parent
 BUNDLES = ROOT / 'dist'
-app = legacy.LemonApp(__name__, static_folder=legacy.app.static_folder, static_url_path='/static')
+app = Flask(__name__)
+app.register_blueprint(actions)
 app.add_url_rule('/api/history', view_func=history)
-# Share the unchanged original templates only for the explicitly tagged fallback.
-app.jinja_loader = ChoiceLoader([app.jinja_loader, legacy.app.jinja_loader])
-app.jinja_env.filters['timeago'] = legacy.time_ago
-
 
 REQUIRED_ASSETS = ('home.js', 'home.css', 'history.js', 'dashboard.js', 'dashboard.css')
 
@@ -24,17 +18,15 @@ def build_ready():
     return all((BUNDLES / name).is_file() for name in REQUIRED_ASSETS)
 
 
-def fallback(handler):
-    response = make_response(handler())
-    response.headers['X-Lemon-Frontend'] = 'python-fallback'
-    return response
+def missing_build():
+    return 'React assets are missing. From the webapp directory run npm ci and npm run build.', 503
 
 
 @app.get('/')
 def index():
     if build_ready():
         return render_template('home_client.html')
-    return fallback(legacy.index)
+    return missing_build()
 
 
 @app.get('/assets/<path:filename>')
@@ -42,18 +34,10 @@ def bundle(filename):
     return send_from_directory(BUNDLES, filename)
 
 
-# Reuse the baseline data workflows, not its Flask instance or template paths.
-for path, endpoint, method in [
-    ('/players/<puuid>', 'player_matches_by_puuid', 'GET'),
-    ('/update', 'update', 'POST'), ('/reset', 'reset', 'POST'),
-]:
-    app.add_url_rule(path, endpoint, getattr(legacy, endpoint), methods=[method])
-
-
 @app.get('/matches')
 def matches():
     if not build_ready():
-        return fallback(legacy.matches)
+        return missing_build()
     return render_template('client.html', title='Match history', view='history', model=history())
 
 
@@ -66,7 +50,7 @@ def dashboard_json():
 @app.get('/dashboard')
 def dashboard():
     if not build_ready():
-        return fallback(legacy.dashboard)
+        return missing_build()
     model, _ = dashboard_json()
     if 'error' in model:
         query = {'search_error': 'invalid_player'} if model['error'] == 'invalid_player' else {}

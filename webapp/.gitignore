@@ -1,2 +1,8 @@
 node_modules/
 .runtime/
+.env
+.venv/
+__pycache__/
+*.py[cod]
+*.db*
+dist/

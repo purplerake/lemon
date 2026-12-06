@@ -1,12 +1,14 @@
 # React port: planning index
 
-**Checkpoint:** all nine planned chunks complete. **Next eligible: none.** Home, history and dashboard mount in browser React; Python data services remain shared.
+**Checkpoint:** frontend milestones 1–9 and the subsequent application-independence change are complete. **Next eligible: none.**
 
-## Comparison boundary
+## Current application boundary
 
-The comparison app has its own launcher, build directory, template root, port and SQLite cache. Tracked files outside `webapp/` must match the original `4792eea` baseline. Python services can be imported read-only. Use the two-terminal commands in `webapp/PORTING.md`. The split was checked against the original regression suites, webapp build and four fixture browser workflows. No live Riot requests or performance conclusions.
+All runnable code, configuration, dependency locks, assets, data and ordinary test fixtures for the React application belong to `webapp/`. Its `lemon_web` backend owns an independently maintained adaptation of the baseline domain functions. It neither imports the original `lemon` package nor proxies to port 5000. Only the optional repository comparison harness deliberately imports both apps. The earlier shared-service decisions below are historical, not setup instructions; see [PORTING.md](../PORTING.md) for current commands. Keep tracked files outside `webapp/` identical to `4792eea`.
 
-## Browser React phase
+Verified from a temporary standalone copy of only the tracked webapp sources, with no importable `lemon` package: `npm ci --ignore-scripts`, `npm run build`, `uv sync --locked --group test`, standalone launcher on 5001, a dashboard request and local cache creation, 7 unit/contract tests, and all five Chrome suites (home, history, dashboard, controls, cutover). Build errors no longer fall back to the original app. Baseline 26 Python and five JS checks passed independently. The optional benchmark ran both implementations with two disposable stores. No real Riot call, production deployment or performance verdict.
+
+## Browser React phase (historical checkpoints)
 
 Target: the browser renders complete views and owns UI interactions. The server owns credentials, Riot requests, cache writes, and statistics. A Python-free backend would be a separate server migration, not something React can safely replace in the browser.
 

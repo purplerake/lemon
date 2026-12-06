@@ -12,8 +12,9 @@ from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
 
 from lemon import app as legacy, database, match_stats
-from tests.test_match_stats import sample_data
-from . import server
+from .lemon_web import server
+from .lemon_web.fixtures import sample_data
+from .lemon_web.domain import database as web_db, players, match_stats as web_stats
 
 
 def local_only(origin):
@@ -30,13 +31,15 @@ def compare(samples):
         raise SystemExit('Build the webapp first: npm --prefix webapp run build')
     with ExitStack() as stack:
         tmp = Path(stack.enter_context(TemporaryDirectory()))
-        # Both servers only read this immutable fixture during timed navigation.
-        stack.enter_context(patch.object(database, 'DATABASE_PATH', tmp / 'fixture.db'))
-        stack.enter_context(patch.object(legacy, 'get_api_key', return_value=''))
-        stack.enter_context(patch.object(legacy, 'fetch_recent_games', return_value={'matches': []}))
-        stack.enter_context(patch.object(match_stats, 'get_api_key', return_value=''))
-        database.init_db()
-        match_stats.save_to_db(sample_data(), 'Alpha#NA1')
+        # The benchmark alone imports both apps. Seed separate databases identically.
+        for name, db, services, stats in [('baseline', database, legacy, match_stats),
+                                          ('webapp', web_db, players, web_stats)]:
+            stack.enter_context(patch.object(db, 'DATABASE_PATH', tmp / f'{name}.db'))
+            stack.enter_context(patch.object(services, 'get_api_key', return_value=''))
+            stack.enter_context(patch.object(services, 'fetch_recent_games', return_value={'matches': []}))
+            stack.enter_context(patch.object(stats, 'get_api_key', return_value=''))
+            db.init_db()
+            stats.save_to_db(sample_data(), 'Alpha#NA1')
         pw = stack.enter_context(sync_playwright())
         browser = pw.chromium.launch(channel='chrome')
         stack.callback(browser.close)

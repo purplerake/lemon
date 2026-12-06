@@ -8,8 +8,8 @@ from unittest.mock import patch
 from playwright.sync_api import sync_playwright
 from werkzeug.serving import make_server
 
-from lemon import app, database, match_stats
-from tests.test_match_stats import sample_data
+from .domain import players as app, database, match_stats
+from .fixtures import sample_data
 from . import server
 
 

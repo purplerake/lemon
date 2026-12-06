@@ -1,40 +1,38 @@
-# Run the two apps side by side
+# Two independent applications
 
-The built frontend renders all three pages in browser React. The Python server still owns Riot requests, statistics and SQLite. Prerequisites: Python 3.13 and `uv`, Node and npm for the build, and Chrome for browser checks. From the repository root, use two terminals:
+The original app still starts with `./run.sh` from the repository root (port 5000). The React app is a standalone project: its frontend, Flask API, assets, dependency locks and SQLite cache all live here. No request goes through the original app. The data code under `lemon_web/domain/` was adapted from the original `4792eea` baseline to preserve behavior; changes in either project do **not** automatically propagate to the other.
+
+## Start the React app
+
+In `webapp/` (or a standalone copy of that directory), with Python 3.13, uv, Node and npm:
 
 ```sh
-# Terminal 1: original Python app, unchanged, http://127.0.0.1:5000
-./run.sh
+npm ci
+npm run build
+uv sync --locked
+uv run --locked python -m lemon_web.run
 ```
 
-```sh
-# Terminal 2: React comparison app, http://127.0.0.1:5001
-npm --prefix webapp ci
-npm --prefix webapp run build
-uv run python -m webapp.run
-```
+Open `http://127.0.0.1:5001`. For live Riot data, set `LEMON_WEB_RIOT_KEY` in the server process environment or this directory's ignored `.env`. Do not put the key in JS, Git, or the original application's `.env` for this purpose. No key is needed to build or run the offline checks. The cache is `.runtime/webapp.db`; inherited `API_KEY` and `DATABASE_PATH` do not select credentials or storage for this app. A missing or partial UI build returns HTTP 503 with build instructions, not a page from the Python baseline.
 
-The original needs no Node install. The comparison build writes only under `webapp/`; the launcher uses `webapp/.runtime/webapp.db`, not `lemon/lemon.db`, even if `DATABASE_PATH` was set for the original. Use the launcher rather than `flask --app webapp.server run`: the launcher sets up the isolated process. Both apps reuse the original Python Riot/statistics code and its server-side key configuration. Do not reset a real cache for a comparison.
+## Boundaries
 
-Baseline: commit `4792eea`. `git diff --exit-code 4792eea -- . ':!webapp'` should produce no differences. See [planning](planning/README.md) for migration status and checks.
+React renders home, history and dashboard. Flask serves the bundles, supplies JSON/escaped initial page data, and handles player lookup, update and reset. The backend calls Riot and owns the database. `GET /api/history` and `GET /api/dashboard` accept `player_name`; history also accepts `offset`. Cached history survives an upstream failure. An invalid dashboard ID returns JSON with HTTP 400, or redirects to search on the page route.
 
-`GET /api/history?player_name=Game%20Name%23TAG&offset=0` is available on the comparison server only. It returns the display name, `has_player`, ordered match cards (queue/result, main player and team rosters), `summary`, `error`, and `next_offset`. A null offset means end of history; on an upstream failure, cached cards remain available and the offset is retained for retry. Invalid and empty searches have no cards. `uv run python -m unittest webapp.test_history_api` checks this contract offline.
+The launcher binds to loopback. This is a local app, not a hardened public deployment. Before exposing it publicly, plan for authentication/authorization of cache-changing actions, request limits, production WSGI hosting and a production credential policy.
 
-## Compare navigation performance offline
+## Offline verification
 
-After building, run `uv run --with playwright python -m webapp.compare --samples 15` from the root with Chrome installed. The runner starts both apps on ephemeral loopback ports, seeds one disposable cache with the same synthetic match, mocks Riot, and blocks external browser requests. It measures navigation until the search input, first match card or dashboard heading becomes visible, skips one warm-up per page, alternates order, and prints per-app medians. Browser routing disables HTTP caching; this is not a warm browser-cache, visual-completeness, live API or production throughput benchmark. Use the same machine and repeat runs before drawing conclusions.
-
-## Build and verification notes
-
-Ship the complete `webapp/dist/` produced by the locked npm install, keep the original Python package and shared static assets available, and give the comparison process its own writable cache. No browser environment variables or Riot key are needed for the build. A live lookup needs the original server-side key configuration. The documented launcher is for local comparison, not a public production deployment. A missing or partial build serves the original templates on the comparison process with the `X-Lemon-Frontend: python-fallback` header; the benchmark refuses that mode. Do not time a fallback as React.
-
-`GET /api/dashboard?player_name=Alpha%23NA1` returns display identity, rank/profile status and cached statistics. Missing or invalid IDs return JSON with HTTP 400; the page URL redirects back to search. Page loads embed the same escaped JSON model rather than making a second Riot request.
+From this directory, after building, with Chrome installed:
 
 ```sh
-uv run python -m unittest discover -s tests -q
-uv run python -m unittest webapp.test_history_api -q
-node tests/match_history.test.js
+uv sync --locked --group test
+uv run --locked --group test python -m unittest lemon_web.test_history_api lemon_web.test_riot_api -q
 for check in home history dashboard controls cutover; do
-  uv run --with playwright python -m webapp.check_"$check" || exit 1
+  uv run --locked --group test python -m lemon_web.check_"$check" || exit 1
 done
 ```
+
+## Optional cross-app benchmark
+
+Only `compare.py` intentionally imports both applications. From the **repository root** run `uv run --project webapp --group test python -m webapp.compare --samples 15`. It seeds two separate temporary databases with the same synthetic match, mocks upstream data, blocks external browser requests and measures navigation to visible content across all three pages. It does not time live Riot, visual completeness or production throughput. It is not required to install, run or test the standalone app.

@@ -1,7 +1,7 @@
-"""Run after building: uv run --with playwright python -m webapp.check_dashboard"""
+"""Run after building: uv run --with playwright python -m lemon_web.check_dashboard"""
 from unittest.mock import patch
 
-from lemon import app, match_stats
+from .domain import players as app, match_stats
 from .browser_fixture import fixture, game
 from .server import app as adapter
 

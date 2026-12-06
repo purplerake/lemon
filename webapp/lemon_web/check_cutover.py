@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import urlsplit
 
-from lemon import match_stats
+from .domain import match_stats
 from . import server
 from .browser_fixture import fixture, game
 
@@ -21,7 +21,7 @@ def check():
             (Path(tmp) / 'home.js').touch()
             for path in ['/', '/matches', '/dashboard?player_name=Alpha%23NA1']:
                 res = client.get(path)
-                assert res.status_code == 200 and res.headers['X-Lemon-Frontend'] == 'python-fallback'
+                assert res.status_code == 503 and b'npm run build' in res.data
         for path, bundle, selector in [('/', 'home', '#lemon-home h1'),
                 ('/dashboard?player_name=Alpha%23NA1', 'dashboard', '#client h1'),
                 ('/matches?player_name=Alpha%23NA1&queue=420', 'history', '.match-card')]:
@@ -50,4 +50,4 @@ def check():
 
 if __name__ == '__main__':
     check()
-    print('Cutover passed: isolated fallback, React deep links, mobile layout, keyboard, back and recovery.')
+    print('Cutover passed: missing-build response, React deep links, mobile layout, keyboard, back and recovery.')

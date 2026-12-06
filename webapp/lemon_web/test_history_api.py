@@ -3,9 +3,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from lemon import app as legacy, database, match_stats
-from tests.test_match_history import full_match
-from tests.test_match_stats import sample_data
+from .domain import players, database, match_stats
+from .fixtures import full_match
+from .fixtures import sample_data
 from .server import app
 
 
@@ -13,8 +13,8 @@ class HistoryApi(unittest.TestCase):
     def setUp(self):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.object(database, 'DATABASE_PATH', Path(tmp) / 'test.db'))
-        self.enterContext(patch.object(legacy, 'get_api_key', return_value=''))
-        self.fetch = self.enterContext(patch.object(legacy, 'fetch_recent_games', return_value={'matches': []}))
+        self.enterContext(patch.object(players, 'get_api_key', return_value=''))
+        self.fetch = self.enterContext(patch.object(players, 'fetch_recent_games', return_value={'matches': []}))
         self.client = app.test_client()
 
     def get(self, query='player_name=Alpha%23NA1'):
@@ -38,8 +38,8 @@ class HistoryApi(unittest.TestCase):
     def test_paging_remake_and_public_fields(self):
         match = full_match(remake=True, internal_field='private fixture marker')
         match['main_player']['internal_field'] = 'private fixture marker'
-        with (patch.object(legacy, 'PAGE_SIZE', 1),
-              patch.object(legacy, '_load_match_history', return_value=([match, full_match()], None))):
+        with (patch.object(players, 'PAGE_SIZE', 1),
+              patch.object(players, '_load_match_history', return_value=([match, full_match()], None))):
             data = self.get()
             self.assertEqual(data['next_offset'], 1)
             self.assertEqual(data['summary']['remakes'], 1)

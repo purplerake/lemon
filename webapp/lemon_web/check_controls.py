@@ -1,9 +1,9 @@
-"""Run after building: uv run --with playwright python -m webapp.check_controls"""
+"""Run after building: uv run --with playwright python -m lemon_web.check_controls"""
 from contextlib import closing
 from urllib.parse import urlsplit
 
-from lemon import database, match_stats
-from lemon.riot_api import RiotAPIError
+from .domain import database, match_stats
+from .domain.riot_api import RiotAPIError
 from .browser_fixture import fixture, game
 
 

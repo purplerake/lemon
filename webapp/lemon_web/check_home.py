@@ -1,4 +1,4 @@
-"""Run after building: uv run --with playwright python -m webapp.check_home"""
+"""Run after building: uv run --with playwright python -m lemon_web.check_home"""
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
@@ -10,8 +10,8 @@ from .browser_fixture import fixture
 
 def check():
     with TemporaryDirectory() as no_assets, patch.object(server, 'BUNDLES', Path(no_assets)):
-        html = server.app.test_client().get('/').get_data(as_text=True)
-        assert 'home-player-search' in html and 'id="lemon-home"' not in html
+        res = server.app.test_client().get('/')
+        assert res.status_code == 503 and 'npm run build' in res.get_data(as_text=True)
 
     with fixture() as (page, fetch):
         errors = []
@@ -44,4 +44,4 @@ def check():
 
 if __name__ == '__main__':
     check()
-    print('React home mount, errors, mobile search and no-build fallback passed.')
+    print('React home mount, errors, mobile search and missing-build notice passed.')
