@@ -1,0 +1,13 @@
+<div class="mini-rosters" aria-label="Match participants">
+    {% for team in match.teams %}
+    <div class="mini-team" aria-label="{{ team.name }}">
+        {% for participant in team.players %}
+        <a href="{{ url_for('player_matches_by_puuid', puuid=participant.puuid) if participant.puuid else '#' }}"
+            class="mini-player {{ 'is-main' if player and participant.puuid == player.puuid else '' }}"
+            title="{{ participant.riot_id }} · {{ participant.champ_name }}">{{
+            icon(participant.champ_img, participant.champ_name, 'mini-champion',
+            participant.champ_name) }}<span>{{ participant.display_name }}</span></a>
+        {% endfor %}
+    </div>
+    {% endfor %}
+</div>

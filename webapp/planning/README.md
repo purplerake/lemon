@@ -1,6 +1,6 @@
 # React port: planning index
 
-**Checkpoint:** chunk 1 complete. **Next eligible: 2 — match history.**
+**Checkpoint:** chunks 1–2 complete. **Next eligible: 3 — profile dashboard.**
 
 The React home form builds to a Flask template fragment. Native HTML handles validation and query encoding; the original form remains available when no build exists. The surrounding page and `/matches` are still Flask-rendered.
 
@@ -9,6 +9,12 @@ Checks run for chunk 1:
 - `npm --prefix webapp ci --ignore-scripts` and `npm --prefix webapp run build` passed.
 - `uv run --with playwright python -m webapp.check_home` passed with local Chrome, a disposable database and a mocked match fetch. The built form had an accessible Riot ID label, blocked an empty submission, and sent `Game Name#TAG` intact to `/matches` (HTTP 200).
 - `uv run python -m unittest discover -s tests -q` passed (26 tests); `node tests/match_history.test.js` passed (5 checks). No live Riot lookup or visual comparison was performed.
+
+### Chunk 2 — match history
+
+The build renders the match-card structure; Flask fills it from the Python presentation layer and shared scoreboard, loadout and roster templates. Existing filtering and expansion scripts remain in use. No second stats implementation or live Riot requests were needed.
+
+Passed: `npm --prefix webapp run build`, `uv run --with playwright python -m webapp.check_history` (local Chrome, synthetic cache and mocked fetch), `uv run python -m unittest discover -s tests -q` (26), and `node tests/match_history.test.js` (5). The browser covered empty/invalid searches, order and pagination, filters and summary counts, details, participant navigation, unknown values and remakes. No visual parity or live Riot check.
 
 ## When the user says `start`
 
@@ -34,7 +40,7 @@ Port the user interface to React under `webapp/`. Keep Riot access, SQLite and s
 | Chunk | Depends on | Status | Scope and required acceptance checks |
 | --- | --- | --- | --- |
 | 1. Home search | None | Complete | Build and render the React home page. Verify the labeled search field, required empty-input handling, and submission of `Game Name#TAG` to `/matches` with the full `player_name` value (including `#`) intact. Stop at the existing matches page. |
-| 2. Match history | 1 | Not started | Serve and render history from the Python presentation layer. With fixtures, verify empty and invalid searches, match order, pagination, queue filters, expandable team details, player links, and summary totals. Compare unknown values and remakes with the existing presentation tests. |
+| 2. Match history | 1 | Complete | Serve and render history from the Python presentation layer. With fixtures, verify empty and invalid searches, match order, pagination, queue filters, expandable team details, player links, and summary totals. Compare unknown values and remakes with the existing presentation tests. |
 | 3. Profile dashboard | 2 | Not started | Render identity, rank and cached champion summaries. Verify navigation between dashboard and history; compare ranked, unranked and empty-cache fixtures with the Python dashboard. |
 | 4. Refresh and cache controls | 3 | Not started | Connect refresh and reset. Verify successful incremental refresh, cached history on a mocked Riot failure, a visible retry/error state, and reset returning home with an empty disposable cache. |
 
