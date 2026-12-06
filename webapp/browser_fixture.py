@@ -10,6 +10,7 @@ from werkzeug.serving import make_server
 
 from lemon import app, database, match_stats
 from tests.test_match_stats import sample_data
+from . import server
 
 
 def game(number, queue=420):
@@ -29,11 +30,11 @@ def fixture():
           patch.object(app, 'get_api_key', return_value=''),
           patch.object(match_stats, 'get_api_key', return_value=''),
           patch.object(app, 'fetch_recent_games', return_value={'matches': []}) as fetch,
-          make_server('127.0.0.1', 0, app.app) as server, sync_playwright() as playwright):
+          make_server('127.0.0.1', 0, server.app) as httpd, sync_playwright() as playwright):
         database.init_db()
-        origin = f'http://127.0.0.1:{server.server_port}'
+        origin = f'http://127.0.0.1:{httpd.server_port}'
         browser = playwright.chromium.launch(channel='chrome')
-        thread = Thread(target=server.serve_forever)
+        thread = Thread(target=httpd.serve_forever)
         thread.start()
         try:
             page = browser.new_page(base_url=origin)
@@ -41,5 +42,5 @@ def fixture():
             yield page, fetch
         finally:
             browser.close()
-            server.shutdown()
+            httpd.shutdown()
             thread.join()

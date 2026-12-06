@@ -3,13 +3,14 @@ from tempfile import TemporaryDirectory
 from unittest.mock import patch
 from urllib.parse import parse_qs, urlsplit
 
-from lemon import app
+from pathlib import Path
+from . import server
 from .browser_fixture import fixture
 
 
 def check():
-    with TemporaryDirectory() as no_assets, patch.object(type(app.app), 'static_folder', no_assets):
-        html = app.app.test_client().get('/').get_data(as_text=True)
+    with TemporaryDirectory() as no_assets, patch.object(server, 'BUNDLES', Path(no_assets)):
+        html = server.app.test_client().get('/').get_data(as_text=True)
         assert 'home-player-search' in html and 'id="lemon-home"' not in html
 
     with fixture() as (page, fetch):

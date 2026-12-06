@@ -2,7 +2,6 @@ __pycache__/
 *.py[oc]
 *.db
 build/
-node_modules/
 dist/
 wheels/
 *.egg-info/

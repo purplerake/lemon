@@ -2,6 +2,10 @@
 
 **Checkpoint:** the four hybrid milestones and the browser-rendered home page (5) are complete. **Next eligible: 6 — match-history data contract.** The rest of the UI is not yet a browser React app.
 
+## Comparison boundary
+
+The comparison app has its own launcher, build directory, template root, port and SQLite cache. Tracked files outside `webapp/` must match the original `4792eea` baseline. Python services can be imported read-only. Use the two-terminal commands in `webapp/PORTING.md`. The split was checked against the original regression suites, webapp build and four fixture browser workflows. No live Riot requests or performance conclusions.
+
 ## Browser React phase
 
 Target: the browser renders complete views and owns UI interactions. The server owns credentials, Riot requests, cache writes, and statistics. A Python-free backend would be a separate server migration, not something React can safely replace in the browser.

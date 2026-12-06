@@ -2,7 +2,6 @@ import re
 import sqlite3
 from datetime import UTC, datetime
 from math import isfinite
-from pathlib import Path
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 
@@ -195,9 +194,6 @@ def _load_match_history(riot_id, match_count):
 
 @app.get("/")
 def index():
-    assets = Path(app.static_folder) / "build"
-    if all((assets / name).is_file() for name in ("home.js", "home.css")):
-        return render_template("home_client.html")
     return render_template(
         "home.html",
         search_error=request.args.get("search_error"),

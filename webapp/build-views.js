@@ -5,7 +5,7 @@ import { MatchCard, historySlots } from './match-card.js';
 import { Refresh, Reset } from "./cache-controls.js";
 import { Identity, ChampionGroups } from "./dashboard.js";
 
-const directory = new URL('../lemon/templates/build/', import.meta.url);
+const directory = new URL('./templates/build/', import.meta.url);
 await mkdir(directory, { recursive: true });
 async function build(filename, Component, slots = {}) {
     const markup = renderToStaticMarkup(createElement(Component)).replace(/__([A-Z]+)__/g, (_, key) => {

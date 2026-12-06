@@ -124,8 +124,10 @@
                     <div class="history-actions">
                         <a href="{{ url_for('dashboard', player_name=player_name) }}">View dashboard <span
                                 aria-hidden="true">↗</span></a>
-                        {% set control_url = url_for('update', player_name=player_name) %}
-                        {% include ['build/update.html', 'history/update.html'] %}
+                        <form action="{{ url_for('update', player_name=player_name) }}" method="post" data-loading-form>
+                            <button type="submit" class="button button-primary" data-loading-label="Updating…"><span
+                                    aria-hidden="true">↻</span> Update</button>
+                        </form>
                     </div>
                     {% endif %}
                 </div>
@@ -193,8 +195,168 @@
                 <div class="match-list" id="match-list">
                     {% for match in matches %}
                     {% set player = match.main_player %}
-                    {% set card_index = loop.index %}
-                    {% include ['build/match_card.html', 'history/card.html'] %}
+                    <article class="match-entry {{ match.result }}" data-queue="{{ match.queue_id }}"
+                        data-result="{{ match.result }}" data-has-player="{{ 'true' if player else 'false' }}"
+                        data-kills="{{ player.kills if player else 0 }}"
+                        data-deaths="{{ player.deaths if player else 0 }}"
+                        data-assists="{{ player.assists if player else 0 }}"
+                        data-cs="{{ player.total_minions_killed if player else 0 }}"
+                        data-duration="{{ match.game_duration }}">
+                        <div class="match-card">
+                            <div class="match-meta">
+                                <strong class="queue-name">{{ match.queue_name }}</strong>
+                                <time datetime="{{ match.played_at }}" title="{{ match.played_at }}">{{
+                                    match.game_end_timestamp|timeago }}</time>
+                                <span class="meta-rule"></span>
+                                <strong class="match-result">{{ match.result_label }}</strong>
+                                <span class="match-duration">{{ match.duration_label }}</span>
+                            </div>
+                            <div class="match-performance">
+                                {% if player %}
+                                <div class="performance-top">
+                                    {{ loadout(player) }}
+                                    <div class="kda-block">
+                                        <strong class="kda-numbers">{{ player.kills }} <span>/</span> <b>{{
+                                                player.deaths }}</b> <span>/</span> {{ player.assists }}</strong>
+                                        <span class="kda-ratio">{{ player.kda_label }}{% if player.deaths %} KDA{% endif
+                                            %}</span>
+                                    </div>
+                                    <div class="player-metrics">
+                                        <span class="kill-participation" title="Kill participation">P/Kill {{
+                                            '%.0f%%'|format(player.kp) if player.kp is not none else '—' }}</span>
+                                        <span>CS {{ player.total_minions_killed }} <span class="muted">({{
+                                                '%.1f'|format(player.cs_per_min) }})</span></span>
+                                    </div>
+                                </div>
+                                <div class="performance-bottom">
+                                    {{ build(player) }}
+                                </div>
+                                {% else %}
+                                <p class="muted">Player details unavailable for this match.</p>
+                                {% endif %}
+                            </div>
+                            <div class="mini-rosters" aria-label="Match participants">
+                                {% for team in match.teams %}
+                                <div class="mini-team" aria-label="{{ team.name }}">
+                                    {% for participant in team.players %}
+                                    <a href="{{ url_for('player_matches_by_puuid', puuid=participant.puuid) if participant.puuid else '#' }}"
+                                        class="mini-player {{ 'is-main' if player and participant.puuid == player.puuid else '' }}"
+                                        title="{{ participant.riot_id }} · {{ participant.champ_name }}">{{
+                                        icon(participant.champ_img, participant.champ_name, 'mini-champion',
+                                        participant.champ_name) }}<span>{{ participant.display_name }}</span></a>
+                                    {% endfor %}
+                                </div>
+                                {% endfor %}
+                            </div>
+                            <button type="button" class="expand-match" aria-expanded="false"
+                                aria-controls="match-details-{{ loop.index }}"
+                                aria-label="Expand {{ match.queue_name }} {{ match.result_label|lower }} match details"><svg
+                                    viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="m7 10 5 5 5-5" />
+                                </svg></button>
+                        </div>
+                        <div class="match-details" id="match-details-{{ loop.index }}" hidden>
+                            <div class="details-heading">
+                                <strong>Overview</strong>
+                                <span>{{ match.queue_name }} <span aria-hidden="true">·</span> {{ match.duration_label
+                                    }} <span class="match-id">· {{ match.match_id }}</span></span>
+                            </div>
+                            <div class="scoreboard-scroll" role="region" aria-label="Full match scoreboard"
+                                tabindex="0">
+                                {% for team in match.teams %}
+                                <table class="scoreboard team-{{ team.id }}">
+                                    <caption class="sr-only">{{ team.name }} · {{ team.result_label }}</caption>
+                                    <colgroup>
+                                        <col class="col-player" />
+                                        <col class="col-kda" />
+                                        <col class="col-damage" />
+                                        <col class="col-wards" />
+                                        <col class="col-cs" />
+                                        <col class="col-items" />
+                                    </colgroup>
+                                    <thead>
+                                        <tr>
+                                            <th scope="col" class="team-title"><span
+                                                    class="{{ 'text-win' if team.win else 'text-loss' }}">{{
+                                                    team.result_label }}</span> <span class="muted">({{ team.name
+                                                    }})</span></th>
+                                            <th scope="col">KDA</th>
+                                            <th scope="col">Damage</th>
+                                            <th scope="col">Wards</th>
+                                            <th scope="col">CS</th>
+                                            <th scope="col">Items</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for participant in team.players %}
+                                        <tr
+                                            class="player-row {{ 'is-main' if player and participant.puuid == player.puuid else '' }}">
+                                            <th scope="row">
+                                                <div class="scoreboard-player">
+                                                    {{ loadout(participant) }}
+                                                    <div class="player-identity">
+                                                        <a href="{{ url_for('player_matches_by_puuid', puuid=participant.puuid) if participant.puuid else '#' }}"
+                                                            title="{{ participant.riot_id }}">{{
+                                                            participant.display_name }}</a>
+                                                        <span class="player-rank">{{ participant.role_label }}{% if
+                                                            player and participant.puuid == player.puuid %}<b
+                                                                class="you-badge">YOU</b>{% endif %}</span>
+                                                    </div>
+                                                </div>
+                                            </th>
+                                            <td>
+                                                <div class="row-kda">
+                                                    {{ participant.kills }}
+                                                    /
+                                                    <span>{{ participant.deaths }}</span>
+                                                    /
+                                                    {{ participant.assists }}
+                                                    <small>({{ '%.0f%%'|format(participant.kp) if participant.kp is not
+                                                        none else '—' }})</small>
+                                                </div>
+                                                <span class="secondary-stat">{{ participant.kda_label }}</span>
+                                            </td>
+                                            <td>
+                                                <span title="Damage dealt to champions">{{
+                                                    '{:,}'.format(participant.damage) }}</span>
+                                                <div class="damage-track" aria-hidden="true">
+                                                    <span style="width: {{ participant.damage_percent }}%"></span>
+                                                </div>
+                                                <span class="secondary-stat" title="Gold earned">{{
+                                                    participant.gold_label }} gold</span>
+                                            </td>
+                                            <td><span title="Vision score">{{ participant.vision }} <small
+                                                        class="muted">vision</small></span><span class="secondary-stat"
+                                                    title="Wards placed / wards destroyed">{{ participant.wards_placed
+                                                    }} / {{ participant.wards_killed }}</span></td>
+                                            <td>{{ participant.total_minions_killed }}<span class="secondary-stat">{{
+                                                    '%.1f'|format(participant.cs_per_min) }} / min</span></td>
+                                            <td>{{ build(participant) }}</td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                                {% if loop.first %}
+                                <div class="team-comparison">
+                                    <span class="text-win">Blue team</span>
+                                    <span><b>{{ match.teams[0].kills if match.teams[0].kills is not none else '—' }}</b>
+                                        <span class="muted">TOTAL KILLS</span> <b>{{ match.teams[1].kills if
+                                            match.teams[1].kills is not none else '—' }}</b></span>
+                                    <span><b>{{ '{:,}'.format(match.teams[0].gold) if match.teams[0].gold is not none
+                                            else '—' }}</b> <span class="muted">TOTAL GOLD</span> <b>{{
+                                            '{:,}'.format(match.teams[1].gold) if match.teams[1].gold is not none else
+                                            '—' }}</b></span>
+                                    <span class="text-loss">Red team</span>
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                            <div class="details-footer">
+                                <button type="button" class="collapse-match">Collapse <span
+                                        aria-hidden="true">⌃</span></button>
+                            </div>
+                        </div>
+                    </article>
                     {% else %}
                     <div class="empty-state">
                         <div class="empty-icon" aria-hidden="true">
@@ -227,8 +389,10 @@
         <footer class="page-footer">
             <span>LEMON <span class="footer-dot">/</span> A closer look at your game.</span>
             {% if has_player %}
-            {% set control_url = url_for('reset') %}
-            {% include ['build/reset.html', 'history/reset.html'] %}
+            <form action="{{ url_for('reset') }}" method="post" data-loading-form>
+                <button type="submit" class="reset-history" data-loading-label="Resetting…">Reset cached
+                    history</button>
+            </form>
             {% endif %}
         </footer>
     </main>
