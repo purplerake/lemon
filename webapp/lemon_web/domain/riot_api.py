@@ -14,7 +14,7 @@ class RiotAPIError(RuntimeError):
         super().__init__(f"Riot API request failed for {request_name}{status}")
 
 
-def _get(url, request_name, api_key, params=None):
+def _get(url, request_name, api_key, params=None, *, expected=dict):
     try:
         response = _SESSION.get(
             url,
@@ -36,7 +36,13 @@ def _get(url, request_name, api_key, params=None):
             response.status_code if response is not None else None,
             retry_after,
         ) from None
-    return response.json()
+    try:
+        payload = response.json()
+    except ValueError:
+        raise RiotAPIError(request_name) from None
+    if not isinstance(payload, expected):
+        raise RiotAPIError(request_name)
+    return payload
 
 
 def get_account(game_name, tag_line, api_key, region="americas"):
@@ -58,7 +64,10 @@ def get_account_by_puuid(puuid, api_key, region="americas"):
 
 
 def get_puuid(game_name, tag_line, api_key, region="americas"):
-    return get_account(game_name, tag_line, api_key, region)["puuid"]
+    puuid = get_account(game_name, tag_line, api_key, region).get("puuid")
+    if not isinstance(puuid, str) or not puuid:
+        raise RiotAPIError("account")
+    return puuid
 
 
 def get_match_ids(
@@ -67,13 +76,16 @@ def get_match_ids(
     params = {"start": start, "count": count}
     if start_time is not None:
         params["startTime"] = int(start_time) // 1000
-    return _get(
+    ids = _get(
         f"https://{region}.api.riotgames.com/lol/match/v5/matches/by-puuid/"
         f"{quote(puuid, safe='')}/ids",
         "match history",
         api_key,
-        params,
+        params, expected=list,
     )
+    if not all(isinstance(match_id, str) and match_id for match_id in ids):
+        raise RiotAPIError("match history")
+    return ids
 
 
 def get_match_dto(match_id, api_key, region="americas"):
@@ -90,7 +102,7 @@ def get_ranked_stats(puuid, api_key, platform="na1"):
         f"https://{platform}.api.riotgames.com/lol/league/v4/entries/by-puuid/"
         f"{quote(puuid, safe='')}",
         "rank",
-        api_key,
+        api_key, expected=list,
     )
 
 
